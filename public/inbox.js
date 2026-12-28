@@ -5,7 +5,7 @@ import{makeKeys,unlock,lock,open}from'./seal.js';
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const OPENS=1798758000000; // 00:00 on 1 January 2027 in Lagos; firestore.rules holds the same number
 
-export async function start({screen,on,show,home,envelope}){
+export async function start({screen,on,show,home,envelope,fill}){
   let config;
   try{config=(await import('./firebase-config.js')).default}catch{return{}}
   const[{initializeApp},A,F]=await Promise.all([import(SDK+'app.js'),import(SDK+'auth.js'),import(SDK+'firestore.js')]);
@@ -13,7 +13,8 @@ export async function start({screen,on,show,home,envelope}){
   if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
     A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8080)}
   const box=id=>F.doc(db,'inboxes',id),mail=id=>F.collection(db,'inboxes',id,'letters'),secretOf=id=>F.doc(db,'inboxes',id,'private','key');
-  let timer;
+  let timer,stop;
+  const count=async()=>{await auth.authStateReady();const u=auth.currentUser;return u?(await F.getDoc(box(u.uid))).data()?.count||0:0};
   const countdown=(el,done)=>{const tick=()=>{if(!el.isConnected)return clearInterval(timer);const s=Math.floor((OPENS-Date.now())/1000);
     if(s<=0){el.textContent='Letters are open!';done&&done();return clearInterval(timer)}
     el.textContent=`Opens in ${Math.floor(s/86400)}d ${Math.floor(s/3600)%24}h ${Math.floor(s/60)%60}m ${s%60}s`};clearInterval(timer);timer=setInterval(tick,1000);tick()};
@@ -26,7 +27,8 @@ export async function start({screen,on,show,home,envelope}){
     $=screen(`<h1 id="for"></h1><p>Your letter is locked on your phone and stays shut until 1 January 2027.</p>
       <label>From<input id="from" maxlength="40" placeholder="Your name"></label>
       <label>Message<textarea id="text" maxlength="800" rows="9" placeholder="Dear you, as the new year starts..."></textarea></label>
-      <p class="warn" id="err"></p><button class="btn" id="send">Seal and send</button><button class="btn plain" id="back">Home</button>`);
+      <p class="warn" id="err"></p><button class="btn" id="send">Seal and send</button><button class="btn plain" id="back">Home</button>`,true);
+    fill(document.querySelector('.jar'),owner.count);
     $('#for').textContent='Write to '+owner.name;
     const key='skate-to-'+uid;
     try{const d=JSON.parse(localStorage.getItem(key));$('#from').value=d[0];$('#text').value=d[1]}catch{}
@@ -39,10 +41,11 @@ export async function start({screen,on,show,home,envelope}){
         batch.set(F.doc(mail(uid)),{...await lock(owner.pub,from,text),sentAt:F.serverTimestamp()});batch.update(box(uid),{count:F.increment(1)});
         await batch.commit();
         try{localStorage.removeItem(key)}catch{}
-        sent(owner.name)}
+        sent(owner.name,owner.count)}
       catch{button.disabled=false;button.textContent='Seal and send';$('#err').textContent='It did not send. Check your connection and try again.'}})}
 
-  function sent(name){const $=screen(`${envelope}<h1>Sent!</h1><p id="by"></p><button class="btn" id="mine">Get my own inbox</button><button class="btn plain" id="back">Home</button>`);
+  function sent(name,before){const $=screen(`<h1>Sent!</h1><p id="by"></p><button class="btn" id="mine">Get my own inbox</button><button class="btn plain" id="back">Home</button>`,true);
+    const glass=document.querySelector('.jar');fill(glass,before);setTimeout(()=>fill(glass,before+1),500);
     $('#by').textContent=name+' can open it on 1 January 2027.';on('#mine',inbox);on('#back',home)}
 
   function signIn(){const $=screen(`${envelope}<h1>Your inbox</h1><p>New here? Continue with Google and your account is created. Friends can write to you without one.</p>
@@ -63,7 +66,11 @@ export async function start({screen,on,show,home,envelope}){
       <button class="btn alt" id="check">Check my passphrase</button>
       <label>Your link<textarea id="link" rows="3" readonly></textarea></label><button class="btn green" id="copy">Copy my link</button>
       <label>Name your friends see<input id="name" maxlength="40"></label><button class="btn alt" id="save">Save name</button>
-      <button class="btn plain" id="back">Home</button><button class="btn plain" id="out">Sign out</button>`);
+      <button class="btn plain" id="back">Home</button><button class="btn plain" id="out">Sign out</button>`,true);
+    // new letters drop into the jar while the page is open
+    const glass=document.querySelector('.jar');fill(glass,mine.count);stop&&stop();
+    stop=F.onSnapshot(box(user.uid),snap=>{if(!glass.isConnected)return stop();const n=snap.data()?.count||0;mine.count=n;
+      fill(glass,n);$('#n').textContent=n+(n===1?' letter waiting':' letters waiting')},()=>{});
     const link=location.origin+location.pathname+'#to-'+user.uid;
     $('#n').textContent=mine.count+(mine.count===1?' letter waiting':' letters waiting');$('#link').value=link;$('#name').value=mine.name;
     countdown($('#cd'),()=>{$('#read').disabled=false;$('#read').textContent='Read my letters'});
@@ -111,5 +118,5 @@ export async function start({screen,on,show,home,envelope}){
       b.addEventListener('click',()=>show({to:name,from:l.from,text:l.text},()=>list(letters,name)));$('#all').append(b)}
     on('#back',inbox)}
 
-  return{write,inbox};
+  return{write,inbox,count};
 }

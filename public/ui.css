@@ -127,3 +127,12 @@ svg{display:inline-block}
 /* Aeon's cyber attack */
 body.glitch::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;background:repeating-linear-gradient(0deg,#d7f36b14 0 2px,#0000 2px 5px);animation:glitch .35s steps(3) infinite}
 @keyframes glitch{33%{transform:translateX(-7px);background-color:#ff2e8818}66%{transform:translateX(6px);background-color:#2fe6ff18}}
+
+/* letters only: night sky, falling snow and the jar */
+#letters.solo{background-color:#10163f;background-image:radial-gradient(#fff9 1.5px,#0000 2px),radial-gradient(#fff5 1px,#0000 1.5px),linear-gradient(#0d0b2e,#1b4a7a);background-size:97px 113px,61px 71px,100% 100%;animation:snow 14s linear infinite}
+@keyframes snow{to{background-position:0 1130px,0 710px,0 0}}
+#letters .paperwrap:has(.jar){flex-direction:column;justify-content:center;align-items:center;gap:18px;padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:calc(env(safe-area-inset-bottom) + 18px)}
+.jar{display:block;flex:none;height:min(34vh,290px);max-width:100%}
+.jar .drop{animation:drop .6s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes drop{from{opacity:0;translate:0 -190px}}
+@media (prefers-reduced-motion:reduce){#letters.solo,.jar .drop{animation:none}}

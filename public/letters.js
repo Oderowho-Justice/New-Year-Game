@@ -1,6 +1,7 @@
 // Home screen: write a letter, share it as a link, open it from 1 January 2027.
 // The letter travels inside the link itself, so nothing is stored on a server.
 const OPENS=new Date(2027,0,1); // midnight on the reader's own device
+import{jarMarkup,fill}from'./jar.js';
 const PAGE='https://claude.ai/artifact/25s7cUrMrnRVzTWXZxG4BR';
 const base=()=>/claude/.test(location.hostname)?PAGE:location.origin+location.pathname;
 const A='abcdefghijklmnopqrstuvwxyz234567';
@@ -14,25 +15,26 @@ export async function unseal(input){const m=String(input).match(/letter-([zp])([
   try{let bytes=unb32(m[2]);if(m[1]==='z')bytes=await pipe(bytes,new DecompressionStream('deflate-raw'));
     const[to,from,text]=JSON.parse(new TextDecoder().decode(bytes));return{to:String(to),from:String(from),text:String(text)}}catch{return null}}
 
-// false = letters only; the skating game stays in the code but cannot be opened
+// false = letters only. true loads the skating game behind the menu again.
 const GAME=false;
-if(!GAME)document.getElementById('ui').style.display='none';
-const root=document.createElement('div');root.id='letters';document.body.append(root);
+if(GAME)import('./main.js');
+const root=document.createElement('div');root.id='letters';if(!GAME)root.className='solo';document.body.append(root);
 // keep typing away from the game's keyboard controls
 root.addEventListener('keydown',e=>e.stopPropagation());
 const draft={to:'',from:'',text:''};
 try{Object.assign(draft,JSON.parse(localStorage.getItem('skate-letter'))||{})}catch{}
 let timer,atHome=false,extra={};
 // user text only ever goes in through textContent or .value, never as HTML
-function screen(html){clearInterval(timer);atHome=false;root.hidden=false;root.innerHTML=`<div class="paperwrap"><div class="board">${html}</div></div>`;root.scrollTop=0;return s=>root.querySelector(s)}
+function screen(html,jar){clearInterval(timer);atHome=false;root.hidden=false;root.innerHTML=`<div class="paperwrap">${jar?jarMarkup():''}<div class="board">${html}</div></div>`;root.scrollTop=0;return s=>root.querySelector(s)}
 const on=(s,f)=>root.querySelector(s).addEventListener('click',f);
 const envelope='<svg class="env" viewBox="0 0 120 84" aria-hidden="true"><rect x="3" y="3" width="114" height="78" rx="8" fill="#fff4dc"/><path d="M5 8l55 42L115 8" fill="none" stroke="#d9b978" stroke-width="4"/><circle cx="60" cy="50" r="13" fill="#c4262f"/><path d="M60 42l2.4 5 5.4.6-4 3.8 1.1 5.4-4.9-2.7-4.9 2.7 1.1-5.4-4-3.8 5.4-.6z" fill="#ffd23a"/></svg>';
 const left=()=>{const ms=OPENS-new Date();if(ms<=0)return'';const s=Math.floor(ms/1000);return`${Math.floor(s/86400)}d ${Math.floor(s/3600)%24}h ${Math.floor(s/60)%60}m ${s%60}s`};
 
 // start a new letter without keeping the last one's words
 function fresh(to,from){Object.assign(draft,{to,from,text:''});compose()}
-export function home(){const $=screen(`${envelope}<h1>Letters for 2027</h1><p>Write to someone today. They can open it on 1 January 2027.</p><p class="count" id="cd"></p>
-  ${extra.inbox?'<button class="btn" id="inbox">My inbox</button>':''}<button class="btn" id="write">Write a letter</button><button class="btn alt" id="open">Open a letter</button>${GAME?'<button class="btn green" id="play">Play Christmas Skate</button>':''}`);
+export function home(){const $=screen(`<h1>Letters for 2027</h1><p>Write to someone today. They can open it on 1 January 2027.</p><p class="count" id="cd"></p>
+  ${extra.inbox?'<button class="btn" id="inbox">My inbox</button>':''}<button class="btn" id="write">Write a letter</button><button class="btn alt" id="open">Open a letter</button>${GAME?'<button class="btn green" id="play">Play Christmas Skate</button>':''}`,true);
+  const glass=root.querySelector('.jar');if(extra.count)extra.count().then(n=>fill(glass,n)).catch(()=>{});
   const tick=()=>{const t=left();$('#cd').textContent=t?'Opens in '+t:'Letters are open!'};tick();timer=setInterval(tick,1000);
   atHome=true;if(extra.inbox)on('#inbox',extra.inbox);on('#write',compose);on('#open',paste);if(GAME)on('#play',()=>{clearInterval(timer);root.hidden=true})}
 
@@ -65,7 +67,7 @@ function show(letter,back){const $=screen(`<div class="paper"><h2 id="for"></h2>
   $('#for').textContent='Dear '+letter.to+',';$('#body').textContent=letter.text;$('#by').textContent=letter.from?'With love, '+letter.from:'';on('#back',back)}
 
 // the inbox only exists where Firebase does; everything above works without it
-const ready=import('./inbox.js').then(m=>m.start({screen,on,show,home,envelope})).then(api=>{extra=api;if(atHome&&!root.hidden)home()}).catch(()=>{});
+const ready=import('./inbox.js').then(m=>m.start({screen,on,show,home,envelope,fill})).then(api=>{extra=api;if(atHome&&!root.hidden)home()}).catch(()=>{});
 async function route(){
   const to=location.hash.match(/^#to-([A-Za-z0-9]{6,128})$/);
   if(to){screen(`${envelope}<p>Opening...</p>`);await ready;return extra.write?extra.write(to[1]):home()}
