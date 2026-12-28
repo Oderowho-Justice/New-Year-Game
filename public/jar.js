@@ -38,3 +38,34 @@ export function fill(svg,n){
     const fresh=i>=old,delay=Math.min(Math.max(i-old,0)*.07,1.5);
     return`<g transform="translate(${p.x} ${p.y}) rotate(${p.turn}) scale(${p.size})"><g${fresh?` class="drop" style="animation-delay:${delay}s"`:''}>${p.item}</g></g>`}).join('');
 }
+
+const ENVELOPE=`<svg viewBox="0 0 90 62" width="90" height="62"><rect x="2" y="2" width="86" height="58" rx="5" fill="#fff" stroke="#152a5c" stroke-width="3"/><path d="M4 6l41 30L86 6" fill="none" stroke="#152a5c" stroke-width="3"/><circle cx="45" cy="36" r="9" fill="#d8342b"/></svg>`;
+// a piece that flies over the page, then removes itself
+function fly(html,frames,options){
+  const el=document.createElement('div');el.innerHTML=html;el.setAttribute('aria-hidden','true');
+  el.style.cssText='position:fixed;left:0;top:0;z-index:10;pointer-events:none';document.body.append(el);
+  const run=el.animate(frames,{fill:'both',...options});run.finished.finally(()=>el.remove());return run}
+const at=(x,y,turn=0,size=1)=>`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${turn}deg) scale(${size})`;
+
+// a letter flies into the jar, the jar wobbles and keepsakes burst out
+export function post(svg,before,after=before+1){
+  fill(svg,before);
+  if(!svg||!svg.isConnected)return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return fill(svg,after);
+  const r=svg.getBoundingClientRect(),x=r.left+r.width/2,mouth=r.top+r.height*.1;
+  fly(ENVELOPE,[
+    {transform:at(x,innerHeight*.8,0,.4),opacity:0},
+    {transform:at(x,innerHeight*.62,-6,1.5),opacity:1,offset:.25},
+    {transform:at(x+40,mouth-46,14,1),opacity:1,offset:.75},
+    {transform:at(x,mouth+30,0,.25),opacity:0}],
+    {duration:1400,easing:'cubic-bezier(.4,0,.3,1)'}).finished.then(()=>{
+      fill(svg,after);navigator.vibrate?.(40);
+      svg.animate([{rotate:'0deg'},{rotate:'-5deg'},{rotate:'4deg'},{rotate:'-2deg'},{rotate:'0deg'}],{duration:600});
+      for(let i=0;i<22;i++){
+        const a=-Math.PI*(.05+.9*i/21),far=70+(i*37)%90,dx=Math.cos(a)*far,dy=Math.sin(a)*far,turn=(i*73)%180-90;
+        fly(`<svg viewBox="-16 -16 32 32" width="28" height="28">${ITEMS[i%ITEMS.length]}</svg>`,[
+          {transform:at(x,mouth,0,.3),opacity:1},
+          {transform:at(x+dx,mouth+dy,turn,1),opacity:1,offset:.5},
+          {transform:at(x+dx*1.3,mouth+dy+130,turn*2,.7),opacity:0}],
+          {duration:1100+(i%5)*120,easing:'ease-out'})}});
+}

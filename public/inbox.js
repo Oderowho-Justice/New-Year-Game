@@ -2,6 +2,7 @@
 // and the database keeps them shut until 1 January 2027.
 // Needs firebase-config.js. Without it the inbox stays off and link letters work as before.
 import{makeKeys,unlock,lock,open,authSecret}from'./seal.js';
+import{post}from'./jar.js';
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const OPENS=1798758000000; // 00:00 on 1 January 2027 in Lagos; firestore.rules holds the same number
 
@@ -48,7 +49,7 @@ export async function start({screen,on,show,home,envelope,fill}){
       catch{button.disabled=false;button.textContent='Seal and send';$('#err').textContent='It did not send. Check your connection and try again.'}})}
 
   function sent(name,before){const $=screen(`<h1>Sent!</h1><p id="by"></p><button class="btn" id="mine">Get my own inbox</button><button class="btn plain" id="back">Home</button>`,true);
-    const glass=document.querySelector('.jar');fill(glass,before);setTimeout(()=>fill(glass,before+1),500);
+    post(document.querySelector('.jar'),before);
     $('#by').textContent=name+' can open it on 1 January 2027.';on('#mine',inbox);on('#back',home)}
 
   const field=(id,label,type,auto)=>`<label>${label}<input id="${id}" type="${type}" maxlength="${type==='password'?100:20}" autocomplete="${auto}" autocapitalize="none" spellcheck="false"></label>`;
@@ -100,8 +101,8 @@ export async function start({screen,on,show,home,envelope,fill}){
       <button class="btn plain" id="back">Home</button><button class="btn plain" id="out">Sign out</button>`,true);
     // new letters drop into the jar while the page is open
     const glass=document.querySelector('.jar');fill(glass,mine.count);stop&&stop();
-    stop=F.onSnapshot(box(user.uid),snap=>{if(!glass.isConnected)return stop();const n=snap.data()?.count||0;mine.count=n;
-      fill(glass,n);$('#n').textContent=n+(n===1?' letter waiting':' letters waiting')},()=>{});
+    stop=F.onSnapshot(box(user.uid),snap=>{if(!glass.isConnected)return stop();const n=snap.data()?.count||0,had=mine.count;mine.count=n;
+      n>had?post(glass,had,n):fill(glass,n);$('#n').textContent=n+(n===1?' letter waiting':' letters waiting')},()=>{});
     const link=location.origin+location.pathname+'#to-'+user.uid;
     $('#n').textContent=mine.count+(mine.count===1?' letter waiting':' letters waiting');$('#link').value=link;$('#name').value=mine.name;
     countdown($('#cd'),()=>{$('#read').disabled=false;$('#read').textContent='Read my letters'});
