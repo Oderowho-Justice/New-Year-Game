@@ -24,11 +24,12 @@ export async function start({screen,on,show,home,envelope,fill}){
     let $=screen(`${envelope}<p>Finding the inbox...</p>`),owner;
     try{owner=(await F.getDoc(box(uid))).data()}catch{}
     if(!owner||!owner.pub){$=screen(`<h1>Not found</h1><p>Check your connection and that you copied the whole link.</p><button class="btn" id="again">Try again</button><button class="btn plain" id="back">Home</button>`);on('#again',()=>write(uid));on('#back',home);return}
-    $=screen(`<h1 id="for"></h1><p>Your letter is locked on your phone and stays shut until 1 January 2027.</p>
+    $=screen(`<h1 id="for"></h1><p class="count" id="inside"></p><p>Your letter is locked on your phone and stays shut until 1 January 2027.</p>
       <label>From<input id="from" maxlength="40" placeholder="Your name"></label>
       <label>Message<textarea id="text" maxlength="800" rows="9" placeholder="Dear you, as the new year starts..."></textarea></label>
       <p class="warn" id="err"></p><button class="btn" id="send">Seal and send</button><button class="btn plain" id="back">Home</button>`,true);
     fill(document.querySelector('.jar'),owner.count);
+    $('#inside').textContent=owner.count?owner.count+(owner.count===1?' letter inside':' letters inside'):'The jar is empty. Be the first!';
     $('#for').textContent='Write to '+owner.name;
     const key='skate-to-'+uid;
     try{const d=JSON.parse(localStorage.getItem(key));$('#from').value=d[0];$('#text').value=d[1]}catch{}
