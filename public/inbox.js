@@ -73,7 +73,7 @@ export async function start({screen,on,show,home,envelope,fill}){
 
   function signUp(){const $=screen(`<h1>Create an account</h1>${field('user','Username','text','username')}
       ${field('pass','Password (12 characters or more)','password','new-password')}${field('two','Password again','password','new-password')}
-      <p class="warn">Write your password down. If you forget it, your letters are lost. Nobody can reset it.</p>
+      <p class="warn">Save your password oh, dem no dey forget am for here if not otilor.</p>
       <p class="warn" id="err"></p><button class="btn" id="make">Create account</button><button class="btn plain" id="back">Back</button>`);
     on('#back',signIn);
     on('#make',()=>{const name=$('#user').value.trim().toLowerCase(),pass=$('#pass').value.trim();
