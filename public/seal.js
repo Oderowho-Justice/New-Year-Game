@@ -28,3 +28,8 @@ export async function lock(pub,from,text){
 export async function open(priv,letter){
   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(letter.iv)},await shared(priv,await publicKey(letter.epk),'decrypt'),un64(letter.data));
   const[from,text]=JSON.parse(dec.decode(raw));return{from:String(from),text:String(text)}}
+
+// What the sign-in service gets instead of the password, so it never sees the word that opens the letters.
+export async function authSecret(username,pass){
+  const key=await crypto.subtle.importKey('raw',enc.encode(pass.trim()),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('letters-sign-in:'+username),iterations:600000},key,256))}
