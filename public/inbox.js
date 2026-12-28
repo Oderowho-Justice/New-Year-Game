@@ -45,8 +45,8 @@ export async function start({screen,on,show,home,envelope}){
   function sent(name){const $=screen(`${envelope}<h1>Sent!</h1><p id="by"></p><button class="btn" id="mine">Get my own inbox</button><button class="btn plain" id="back">Home</button>`);
     $('#by').textContent=name+' can open it on 1 January 2027.';on('#mine',inbox);on('#back',home)}
 
-  function signIn(){const $=screen(`${envelope}<h1>Your inbox</h1><p>Sign in to get your personal link. Friends can write to you without signing in.</p>
-      <p class="warn" id="err"></p><button class="btn alt" id="google">Sign in with Google</button><button class="btn plain" id="back">Back</button>`);
+  function signIn(){const $=screen(`${envelope}<h1>Your inbox</h1><p>New here? Continue with Google and your account is created. Friends can write to you without one.</p>
+      <p class="warn" id="err"></p><button class="btn alt" id="google">Continue with Google</button><button class="btn plain" id="back">Back</button>`);
     on('#back',home);
     on('#google',async()=>{try{await A.signInWithPopup(auth,new A.GoogleAuthProvider());inbox()}
       catch{$('#err').textContent='Sign in did not finish. If you opened this from a chat app, open it in Chrome or Safari.'}})}

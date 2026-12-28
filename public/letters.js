@@ -14,6 +14,9 @@ export async function unseal(input){const m=String(input).match(/letter-([zp])([
   try{let bytes=unb32(m[2]);if(m[1]==='z')bytes=await pipe(bytes,new DecompressionStream('deflate-raw'));
     const[to,from,text]=JSON.parse(new TextDecoder().decode(bytes));return{to:String(to),from:String(from),text:String(text)}}catch{return null}}
 
+// false = letters only; the skating game stays in the code but cannot be opened
+const GAME=false;
+if(!GAME)document.getElementById('ui').style.display='none';
 const root=document.createElement('div');root.id='letters';document.body.append(root);
 // keep typing away from the game's keyboard controls
 root.addEventListener('keydown',e=>e.stopPropagation());
@@ -29,9 +32,9 @@ const left=()=>{const ms=OPENS-new Date();if(ms<=0)return'';const s=Math.floor(m
 // start a new letter without keeping the last one's words
 function fresh(to,from){Object.assign(draft,{to,from,text:''});compose()}
 export function home(){const $=screen(`${envelope}<h1>Letters for 2027</h1><p>Write to someone today. They can open it on 1 January 2027.</p><p class="count" id="cd"></p>
-  ${extra.inbox?'<button class="btn" id="inbox">My inbox</button>':''}<button class="btn" id="write">Write a letter</button><button class="btn alt" id="open">Open a letter</button><button class="btn green" id="play">Play Christmas Skate</button>`);
+  ${extra.inbox?'<button class="btn" id="inbox">My inbox</button>':''}<button class="btn" id="write">Write a letter</button><button class="btn alt" id="open">Open a letter</button>${GAME?'<button class="btn green" id="play">Play Christmas Skate</button>':''}`);
   const tick=()=>{const t=left();$('#cd').textContent=t?'Opens in '+t:'Letters are open!'};tick();timer=setInterval(tick,1000);
-  atHome=true;if(extra.inbox)on('#inbox',extra.inbox);on('#write',compose);on('#open',paste);on('#play',()=>{clearInterval(timer);root.hidden=true})}
+  atHome=true;if(extra.inbox)on('#inbox',extra.inbox);on('#write',compose);on('#open',paste);if(GAME)on('#play',()=>{clearInterval(timer);root.hidden=true})}
 
 function compose(){const $=screen(`<h1>Your letter</h1>
   <label>To<input id="to" maxlength="40" placeholder="Their name"></label>
