@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function goodName(n) { return n is string && n.size() > 0 && n.size() <= 40; }
+    // 00:00 on 1 January 2027 in Lagos
+    function open() { return request.time >= timestamp.value(1798758000000); }
+
+    match /inboxes/{uid} {
+      allow get: if true;
+      allow create: if owner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'count', 'pub'])
+        && request.resource.data.pub is string
+        && request.resource.data.pub.size() <= 100
+        && goodName(request.resource.data.name)
+        && request.resource.data.count == 0;
+      // the owner may rename; a sender may only add one to the counter
+      allow update: if (owner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && goodName(request.resource.data.name))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+          && request.resource.data.count == resource.data.count + 1);
+
+      // the passphrase-locked key: written once, seen only by its owner
+      match /private/key {
+        allow get: if owner(uid);
+        allow create: if owner(uid)
+          && request.resource.data.keys().hasOnly(['wrapped', 'salt', 'iv']);
+      }
+
+      match /letters/{id} {
+        allow create: if exists(/databases/$(database)/documents/inboxes/$(uid))
+          && request.resource.data.keys().hasOnly(['epk', 'iv', 'data', 'sentAt'])
+          && request.resource.data.epk is string && request.resource.data.epk.size() <= 100
+          && request.resource.data.iv is string && request.resource.data.iv.size() <= 24
+          && request.resource.data.data is string && request.resource.data.data.size() <= 8000
+          && request.resource.data.sentAt == request.time;
+        // nobody reads early, not even the person it was written to
+        allow read: if owner(uid) && open();
+      }
+    }
+  }
+}
